@@ -1,0 +1,96 @@
+import re
+
+def clean_and_validate_email(email: str) -> str:
+    """
+    Cleans and validates an email address.
+    
+    Steps:
+    1. Removes all characters not allowed in email formats.
+    2. Validates final email format using regex.
+    3. Returns the cleaned email if valid, otherwise returns ''.
+    """
+
+    if not isinstance(email, str):
+        return ""
+
+    # --- Step 1: Clean the email by removing all disallowed characters ---
+    # Allowed: letters, digits, . _ % + - @
+    cleaned = re.sub(r"[^a-zA-Z0-9._%+\-@]", "", email)
+
+    # --- Step 2: Validate the email format ---
+    pattern = re.compile(
+        r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$"
+    )
+
+    return cleaned if pattern.match(cleaned) else ""
+
+
+
+
+plpgsql
+
+
+CREATE OR REPLACE FUNCTION clean_and_validate_email(email_input TEXT)
+RETURNS TEXT AS $$
+DECLARE
+    cleaned TEXT;
+BEGIN
+    -- Step 1: remove all characters NOT allowed in emails
+    cleaned := regexp_replace(email_input, '[^A-Za-z0-9._%+\-@]', '', 'g');
+
+    -- Step 2: validate final email format
+    IF cleaned ~ '^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$' THEN
+        RETURN cleaned;
+    END IF;
+
+    RETURN NULL; 
+END;
+$$ LANGUAGE plpgsql IMMUTABLE;
+
+
+
+
+
+SQL
+
+
+CREATE FUNCTION dbo.clean_and_validate_email (@email NVARCHAR(255))
+RETURNS NVARCHAR(255)
+AS
+BEGIN
+    DECLARE @cleaned NVARCHAR(255);
+
+    -- Step 1: Remove unallowed characters using nested REPLACE operations
+    -- Allowed only: letters, digits, . _ % + - @
+    SET @cleaned = @email;
+
+    -- Remove disallowed characters (SQL Server lacks regex replace)
+    -- This keeps only allowed chars by stripping others
+    WHILE PATINDEX('%[^A-Za-z0-9._%%+\-@]%', @cleaned) > 0
+        SET @cleaned = STUFF(@cleaned, PATINDEX('%[^A-Za-z0-9._%%+\-@]%', @cleaned), 1, '');
+
+    -- Step 2: Validate pattern
+    IF @cleaned LIKE '[A-Za-z0-9._%+\-]%@[A-Za-z0-9.-]%.[A-Za-z][A-Za-z]%'
+        RETURN @cleaned;
+
+    RETURN NULL;
+END;
+
+
+CREATE OR REPLACE FUNCTION clean_and_validate_email(email_input VARCHAR2)
+RETURN VARCHAR2
+AS
+    cleaned VARCHAR2(255);
+BEGIN
+    cleaned := REGEXP_REPLACE(email_input, '[^A-Za-z0-9._%+\-@]', '');
+
+    IF REGEXP_LIKE(cleaned, '^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$') THEN
+        RETURN cleaned;
+    END IF;
+
+    RETURN NULL;
+END;
+/
+
+
+
